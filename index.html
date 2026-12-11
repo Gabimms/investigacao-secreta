@@ -332,7 +332,7 @@
           </div>
           <div class="field">
             <label for="codigo">Codigo pessoal</label>
-            <input id="codigo" placeholder="Ex: ABC123" autocomplete="off">
+            <input id="codigo" placeholder="Digite seu codigo de 12 caracteres" autocomplete="off">
           </div>
           <button class="full" onclick="entrar()">Abrir meu dossie</button>
           <div id="resultado"></div>
@@ -415,9 +415,10 @@
   </main>
 
   <script>
-    const SENHA = "detetive2026";
-    let jogadores = JSON.parse(localStorage.getItem("jogadores")) || [];
-    let votos = JSON.parse(localStorage.getItem("votos")) || {};
+    const SUPABASE_URL = "https://xheeopzeoxmjulqfjswh.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_bPnMHVZ7gANZ0Ur1anPJPQ_IFj1ETP1";
+    let jogadores = [];
+    let adminPassword = "";
 
     function escapar(valor) {
       const div = document.createElement("div");
@@ -425,108 +426,152 @@
       return div.innerHTML;
     }
 
-    function gerarOpcoesSuspeitos() {
-      return jogadores.map(j =>
-        `<option value="${escapar(j.nome)}">${escapar(j.nome)}</option>`
+    async function rpc(nome, dados) {
+      const resposta = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nome}`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+      });
+      if (!resposta.ok) {
+        const erro = await resposta.json().catch(() => ({}));
+        throw new Error(erro.message || `Falha ao acessar o banco (${resposta.status})`);
+      }
+      if (resposta.status === 204) return null;
+      return resposta.json();
+    }
+
+    function mostrarErro(erro) {
+      alert(erro.message || "Não foi possível concluir a operação.");
+    }
+
+    function gerarOpcoesSuspeitos(suspeitos) {
+      return suspeitos.map(suspeito =>
+        `<option value="${escapar(suspeito.code)}">${escapar(suspeito.name)}</option>`
       ).join("");
     }
 
-    function votar(codigoJogador) {
-      const elemento = document.getElementById("suspeito");
-      if (!elemento) return;
-      votos[codigoJogador] = elemento.value;
-      localStorage.setItem("votos", JSON.stringify(votos));
-      alert("Voto registrado!");
-    }
-
-    function salvar() {
-      localStorage.setItem("jogadores", JSON.stringify(jogadores));
-    }
-
     function codigo() {
-      let c = "";
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      for (let i = 0; i < 6; i++) {
-        c += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return c;
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, byte => chars[byte % chars.length]).join("");
     }
 
-    function login() {
-      if (document.getElementById("senha").value !== SENHA) {
-        alert("Senha incorreta");
-        return;
+    async function login() {
+      const senha = document.getElementById("senha").value;
+      try {
+        if (!await rpc("admin_authenticate", { p_password: senha })) {
+          alert("Senha incorreta");
+          return;
+        }
+        adminPassword = senha;
+        document.getElementById("admin").classList.remove("hidden");
+        await carregarAdmin();
+      } catch (erro) {
+        mostrarErro(erro);
       }
-      document.getElementById("admin").classList.remove("hidden");
-      render();
     }
 
-    function add() {
+    async function carregarAdmin() {
+      try {
+        const dados = await rpc("admin_get_data", { p_password: adminPassword });
+        jogadores = dados.players;
+        render();
+      } catch (erro) {
+        mostrarErro(erro);
+      }
+    }
+
+    async function add() {
       const nome = document.getElementById("nome").value.trim();
       if (!nome) {
         alert("Informe o nome do participante");
         return;
       }
-      jogadores.push({
-        nome,
-        codigo: codigo(),
-        papel: "INOCENTE",
-        pista: document.getElementById("pista").value,
-        objetivo: document.getElementById("objetivo").value
-      });
-      document.getElementById("nome").value = "";
-      document.getElementById("pista").value = "";
-      document.getElementById("objetivo").value = "";
-      salvar();
-      render();
+      try {
+        await rpc("admin_add_player", {
+          p_password: adminPassword,
+          p_name: nome,
+          p_code: codigo(),
+          p_clue: document.getElementById("pista").value,
+          p_objective: document.getElementById("objetivo").value
+        });
+        document.getElementById("nome").value = "";
+        document.getElementById("pista").value = "";
+        document.getElementById("objetivo").value = "";
+        await carregarAdmin();
+      } catch (erro) {
+        mostrarErro(erro);
+      }
     }
 
-    function remover(i) {
+    async function remover(i) {
       if (!confirm("Excluir este participante?")) return;
-      jogadores.splice(i, 1);
-      salvar();
-      render();
-    }
-
-    function editarPista(i) {
-      const valor = prompt("Editar pista", jogadores[i].pista);
-      if (valor !== null) {
-        jogadores[i].pista = valor;
-        salvar();
-        render();
+      try {
+        await rpc("admin_remove_player", {
+          p_password: adminPassword,
+          p_code: jogadores[i].code
+        });
+        await carregarAdmin();
+      } catch (erro) {
+        mostrarErro(erro);
       }
     }
 
-    function editarObjetivo(i) {
-      const valor = prompt("Editar objetivo", jogadores[i].objetivo);
-      if (valor !== null) {
-        jogadores[i].objetivo = valor;
-        salvar();
-        render();
+    async function editarTexto(i, campo) {
+      const chave = campo === "clue" ? "clue" : "objective";
+      const valorAtual = jogadores[i][chave] || "";
+      const valor = prompt(campo === "clue" ? "Editar pista" : "Editar objetivo", valorAtual);
+      if (valor === null) return;
+      try {
+        await rpc("admin_update_player_text", {
+          p_password: adminPassword,
+          p_code: jogadores[i].code,
+          p_field: campo,
+          p_value: valor
+        });
+        await carregarAdmin();
+      } catch (erro) {
+        mostrarErro(erro);
       }
     }
 
-    function definirAssassino() {
-      const nome = document.getElementById("assassino").value;
-      jogadores.forEach(j => {
-        j.papel = j.nome === nome ? "ASSASSINO" : "INOCENTE";
-      });
-      salvar();
-      alert("Assassino definido");
+    async function definirAssassino() {
+      const selecionado = jogadores.find(j =>
+        j.name === document.getElementById("assassino").value
+      );
+      if (!selecionado) {
+        alert("Adicione um participante antes de designar o assassino.");
+        return;
+      }
+      try {
+        await rpc("admin_set_assassin", {
+          p_password: adminPassword,
+          p_code: selecionado.code
+        });
+        await carregarAdmin();
+        alert("Assassino definido");
+      } catch (erro) {
+        mostrarErro(erro);
+      }
     }
 
     function render() {
       document.getElementById("lista").innerHTML = jogadores.map((j, i) => `
         <tr>
-          <td>${escapar(j.nome)}</td>
-          <td><code>${escapar(j.codigo)}</code></td>
+          <td>${escapar(j.name)}</td>
+          <td><code>${escapar(j.code)}</code></td>
           <td>
-            ${escapar(j.pista || "-")}<br>
-            <button class="button-ghost" onclick="editarPista(${i})">Editar</button>
+            ${escapar(j.clue || "-")}<br>
+            <button class="button-ghost" onclick="editarTexto(${i}, 'clue')">Editar</button>
           </td>
           <td>
-            ${escapar(j.objetivo || "-")}<br>
-            <button class="button-ghost" onclick="editarObjetivo(${i})">Editar</button>
+            ${escapar(j.objective || "-")}<br>
+            <button class="button-ghost" onclick="editarTexto(${i}, 'objective')">Editar</button>
           </td>
           <td class="actions">
             <button class="button-danger" onclick="remover(${i})">Excluir</button>
@@ -536,85 +581,89 @@
 
       document.getElementById("contador").textContent =
         `${jogadores.length} ${jogadores.length === 1 ? "PESSOA" : "PESSOAS"}`;
-
       document.getElementById("assassino").innerHTML =
-        jogadores.map(j => `<option>${escapar(j.nome)}</option>`).join("");
+        jogadores.map(j => `<option>${escapar(j.name)}</option>`).join("");
     }
 
-    function entrar() {
+    async function entrar() {
       const cod = document.getElementById("codigo").value.trim().toUpperCase();
-      const j = jogadores.find(x => x.codigo === cod);
-      if (!j) {
+      try {
+        const j = await rpc("player_get_dossier", { p_code: cod });
+        const assassin = j.role === "ASSASSINO";
+        document.getElementById("resultado").innerHTML = `
+          <div class="dossier">
+            <h2>${escapar(j.name)}</h2>
+            <div class="status ${assassin ? "assassin" : "innocent"}">
+              ${assassin ? "ASSASSINO" : "INOCENTE"}
+            </div>
+            <h3>Pista</h3>
+            <p>${escapar(j.clue || "Nenhuma")}</p>
+            <h3>Objetivo</h3>
+            <p>${escapar(j.objective || "Nenhum")}</p>
+            <hr>
+            <h3>Acusar um suspeito</h3>
+            <div class="field">
+              <select id="suspeito">${gerarOpcoesSuspeitos(j.suspects)}</select>
+            </div>
+            <button class="full" onclick="votar('${escapar(j.code)}')">Registrar voto</button>
+          </div>
+        `;
+      } catch (erro) {
         document.getElementById("resultado").innerHTML =
-          `<div class="notice">Codigo invalido. Confira os dados e tente novamente.</div>`;
-        return;
+          `<div class="notice">${escapar(erro.message || "Código inválido")}</div>`;
       }
-
-      const assassin = j.papel === "ASSASSINO";
-      document.getElementById("resultado").innerHTML = `
-        <div class="dossier">
-          <h2>${escapar(j.nome)}</h2>
-          <div class="status ${assassin ? "assassin" : "innocent"}">
-            ${assassin ? "ASSASSINO" : "INOCENTE"}
-          </div>
-          <h3>Pista</h3>
-          <p>${escapar(j.pista || "Nenhuma")}</p>
-          <h3>Objetivo</h3>
-          <p>${escapar(j.objetivo || "Nenhum")}</p>
-          <hr>
-          <h3>Acusar um suspeito</h3>
-          <div class="field">
-            <select id="suspeito">${gerarOpcoesSuspeitos()}</select>
-          </div>
-          <button class="full" onclick="votar('${escapar(j.codigo)}')">Registrar voto</button>
-        </div>
-      `;
     }
 
-    function revelarFinal() {
-      const assassino = jogadores.find(j => j.papel === "ASSASSINO");
-      const contagem = {};
-      Object.values(votos).forEach(nome => {
-        contagem[nome] = (contagem[nome] || 0) + 1;
-      });
-
-      let maisVotado = null;
-      let maior = 0;
-      for (const nome in contagem) {
-        if (contagem[nome] > maior) {
-          maior = contagem[nome];
-          maisVotado = nome;
-        }
+    async function votar(codigoJogador) {
+      const elemento = document.getElementById("suspeito");
+      if (!elemento) return;
+      try {
+        await rpc("player_submit_vote", {
+          p_code: codigoJogador,
+          p_suspect_code: elemento.value
+        });
+        alert("Voto registrado!");
+      } catch (erro) {
+        mostrarErro(erro);
       }
+    }
 
-      const inocentesVenceram = assassino && maisVotado === assassino.nome;
-      document.body.innerHTML = `
-        <div class="topbar"></div>
-        <main class="result-screen">
-          <div class="eyebrow">Resultado do caso</div>
-          <h1>${inocentesVenceram ? "Os inocentes venceram" : "O assassino escapou"}</h1>
-          <div class="winner ${inocentesVenceram ? "innocent" : "assassin"}">
-            ${inocentesVenceram ? "JUSTICA FOI FEITA" : "O CASO PERMANECE ABERTO"}
-          </div>
-          <p><strong>Assassino real:</strong> ${escapar(assassino ? assassino.nome : "Nenhum")}</p>
-          <p><strong>Mais votado:</strong> ${escapar(maisVotado || "Ninguem")}</p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Nome</th><th>Papel</th></tr></thead>
-              <tbody>
-                ${jogadores.map(j => `
-                  <tr>
-                    <td>${escapar(j.nome)}</td>
-                    <td class="${j.papel === "ASSASSINO" ? "assassin" : "innocent"}">
-                      ${j.papel === "ASSASSINO" ? "ASSASSINO" : "INOCENTE"}
-                    </td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </main>
-      `;
+    async function revelarFinal() {
+      try {
+        const resultado = await rpc("admin_reveal_result", {
+          p_password: adminPassword
+        });
+        const inocentesVenceram = resultado.innocentsWon;
+        document.body.innerHTML = `
+          <div class="topbar"></div>
+          <main class="result-screen">
+            <div class="eyebrow">Resultado do caso</div>
+            <h1>${inocentesVenceram ? "Os inocentes venceram" : "O assassino escapou"}</h1>
+            <div class="winner ${inocentesVenceram ? "innocent" : "assassin"}">
+              ${inocentesVenceram ? "JUSTICA FOI FEITA" : "O CASO PERMANECE ABERTO"}
+            </div>
+            <p><strong>Assassino real:</strong> ${escapar(resultado.assassin || "Nenhum")}</p>
+            <p><strong>Mais votado:</strong> ${escapar(resultado.mostVoted || "Ninguem")}</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nome</th><th>Papel</th></tr></thead>
+                <tbody>
+                  ${resultado.players.map(j => `
+                    <tr>
+                      <td>${escapar(j.name)}</td>
+                      <td class="${j.role === "ASSASSINO" ? "assassin" : "innocent"}">
+                        ${j.role === "ASSASSINO" ? "ASSASSINO" : "INOCENTE"}
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </main>
+        `;
+      } catch (erro) {
+        mostrarErro(erro);
+      }
     }
 
     document.getElementById("codigo").addEventListener("keydown", event => {
@@ -623,8 +672,6 @@
     document.getElementById("senha").addEventListener("keydown", event => {
       if (event.key === "Enter") login();
     });
-
-    render();
   </script>
 </body>
 </html>
