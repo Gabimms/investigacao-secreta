@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investigacao Secreta</title>
+  <style>
+    :root {
+      --ink: #17202f;
+      --paper: #f3f0e8;
+      --card: #fffdf8;
+      --red: #a52a2a;
+      --red-dark: #762020;
+      --green: #315d48;
+      --gold: #c49a52;
+      --line: #d9d2c3;
+      --muted: #747363;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(196,154,82,.12), transparent 24rem),
+        linear-gradient(135deg, #ece8dc 0%, #f8f5ed 55%, #e7e1d2 100%);
+    }
+
+    .topbar {
+      height: 7px;
+      background: var(--ink);
+      box-shadow: 0 1px 0 var(--gold);
+    }
+
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0 64px;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 20px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 16px; }
+
+    .seal {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      font-family: Arial, sans-serif;
+      font-size: 28px;
+      transform: rotate(-4deg);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 3px;
+      font-size: clamp(29px, 5vw, 48px);
+      line-height: 1;
+      letter-spacing: -1.5px;
+    }
+
+    .eyebrow {
+      color: var(--red);
+      font-family: Arial, sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .date {
+      color: var(--muted);
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 360px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 253, 248, .92);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      box-shadow: 0 14px 40px rgba(44, 38, 29, .07);
+      padding: 24px;
+    }
+
+    .panel + .panel { margin-top: 18px; }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      margin: -24px -24px 20px;
+      padding: 16px 24px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -.3px;
+    }
+
+    .panel-index {
+      color: var(--red);
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #bbb3a2;
+      border-radius: 2px;
+      background: #fff;
+      color: var(--ink);
+      font: 16px Georgia, "Times New Roman", serif;
+      padding: 12px 13px;
+      outline: none;
+      transition: border .15s, box-shadow .15s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(196,154,82,.16);
+    }
+
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .field { margin-bottom: 15px; }
+
+    button {
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      background: var(--ink);
+      color: #fff;
+      cursor: pointer;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .6px;
+      padding: 11px 14px;
+      transition: transform .12s, background .12s;
+    }
+
+    button:hover { background: #26344a; }
+    button:active { transform: translateY(1px); }
+
+    .button-danger {
+      border-color: var(--red);
+      background: var(--red);
+    }
+    .button-danger:hover { background: var(--red-dark); }
+
+    .button-ghost {
+      border-color: #aaa38f;
+      background: transparent;
+      color: var(--ink);
+    }
+    .button-ghost:hover { background: #eee9dc; }
+
+    .full { width: 100%; }
+    .hidden { display: none !important; }
+
+    #resultado { margin-top: 18px; }
+
+    .dossier {
+      border-left: 4px solid var(--red);
+      background: #f7f3e9;
+      padding: 18px;
+    }
+
+    .dossier h2 { margin-bottom: 8px; }
+
+    .status {
+      display: inline-block;
+      margin-bottom: 18px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+    }
+
+    .assassin { color: var(--red); }
+    .innocent { color: var(--green); }
+
+    .notice {
+      border-left: 3px solid var(--gold);
+      background: #f8f5ec;
+      color: var(--muted);
+      margin-top: 14px;
+      padding: 10px 12px;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eee9dc;
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    td { font-size: 14px; }
+    td code {
+      border: 1px solid var(--line);
+      background: #f7f4ec;
+      padding: 4px 6px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .actions { white-space: nowrap; }
+    .actions button { margin: 2px; }
+
+    .result-screen {
+      max-width: 760px;
+      margin: 64px auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 60px rgba(44,38,29,.14);
+      padding: 36px;
+      text-align: center;
+    }
+
+    .result-screen h1 { font-size: clamp(34px, 7vw, 64px); }
+    .result-screen .winner { margin: 24px 0; font-size: clamp(24px, 5vw, 42px); }
+    .result-screen table { margin-top: 24px; }
+
+    @media (max-width: 820px) {
+      .shell { width: min(100% - 20px, 1120px); padding-top: 24px; }
+      .masthead { align-items: flex-end; }
+      .date { display: none; }
+      .layout { grid-template-columns: 1fr; }
+      .admin-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .shell { width: calc(100% - 16px); }
+      .seal { width: 48px; height: 48px; font-size: 22px; }
+      .panel { padding: 18px; }
+      .panel-title { margin: -18px -18px 18px; padding: 14px 18px; }
+      .brand { gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar"></div>
+
+  <main class="shell" id="app">
+    <header class="masthead">
+      <div class="brand">
+        <div class="seal" aria-hidden="true">IS</div>
+        <div>
+          <div class="eyebrow">Arquivo confidencial</div>
+          <h1>Investigacao Secreta</h1>
+        </div>
+      </div>
+      <div class="date">Caso 2026 · Mesa de interrogatorios</div>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Participante</h2>
+            <span class="panel-index">ACESSO 01</span>
+          </div>
+          <div class="field">
+            <label for="codigo">Codigo pessoal</label>
+            <input id="codigo" placeholder="Ex: ABC123" autocomplete="off">
+          </div>
+          <button class="full" onclick="entrar()">Abrir meu dossie</button>
+          <div id="resultado"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>Organizadora</h2>
+            <span class="panel-index">ACESSO 02</span>
+          </div>
+          <div class="field">
+            <label for="senha">Senha administrativa</label>
+            <input type="password" id="senha" placeholder="Digite a senha">
+          </div>
+          <button class="full button-ghost" onclick="login()">Entrar no arquivo</button>
+        </section>
+      </aside>
+
+      <section id="admin" class="hidden">
+        <div class="admin-grid">
+          <article class="panel">
+            <div class="panel-title">
+              <h2>Novo participante</h2>
+              <span class="panel-index">CADASTRO</span>
+            </div>
+            <div class="field">
+              <label for="nome">Nome</label>
+              <input id="nome" placeholder="Nome do participante">
+            </div>
+            <div class="field">
+              <label for="pista">Pista individual</label>
+              <textarea id="pista" placeholder="Pista reservada"></textarea>
+            </div>
+            <div class="field">
+              <label for="objetivo">Objetivo secreto</label>
+              <textarea id="objetivo" placeholder="Missao secreta"></textarea>
+            </div>
+            <button class="full" onclick="add()">Adicionar participante</button>
+          </article>
+
+          <article class="panel">
+            <div class="panel-title">
+              <h2>Configuracao do caso</h2>
+              <span class="panel-index">INTEGRIDADE</span>
+            </div>
+            <div class="field">
+              <label for="assassino">Designar assassino</label>
+              <select id="assassino"></select>
+            </div>
+            <button class="full" onclick="definirAssassino()">Salvar papel secreto</button>
+            <div class="notice" style="margin-top:18px">
+              O papel secreto aparece somente ao participante que usar o codigo pessoal.
+            </div>
+            <button class="full button-danger" style="margin-top:18px" onclick="revelarFinal()">Revelar resultado final</button>
+          </article>
+        </div>
+
+        <article class="panel" style="margin-top:18px">
+          <div class="panel-title">
+            <h2>Lista de participantes</h2>
+            <span class="panel-index" id="contador"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Codigo</th>
+                  <th>Pista</th>
+                  <th>Objetivo</th>
+                  <th>Acoes</th>
+                </tr>
+              </thead>
+              <tbody id="lista"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const SENHA = "detetive2026";
+    let jogadores = JSON.parse(localStorage.getItem("jogadores")) || [];
+    let votos = JSON.parse(localStorage.getItem("votos")) || {};
+
+    function escapar(valor) {
+      const div = document.createElement("div");
+      div.textContent = valor == null ? "" : String(valor);
+      return div.innerHTML;
+    }
+
+    function gerarOpcoesSuspeitos() {
+      return jogadores.map(j =>
+        `<option value="${escapar(j.nome)}">${escapar(j.nome)}</option>`
+      ).join("");
+    }
+
+    function votar(codigoJogador) {
+      const elemento = document.getElementById("suspeito");
+      if (!elemento) return;
+      votos[codigoJogador] = elemento.value;
+      localStorage.setItem("votos", JSON.stringify(votos));
+      alert("Voto registrado!");
+    }
+
+    function salvar() {
+      localStorage.setItem("jogadores", JSON.stringify(jogadores));
+    }
+
+    function codigo() {
+      let c = "";
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      for (let i = 0; i < 6; i++) {
+        c += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return c;
+    }
+
+    function login() {
+      if (document.getElementById("senha").value !== SENHA) {
+        alert("Senha incorreta");
+        return;
+      }
+      document.getElementById("admin").classList.remove("hidden");
+      render();
+    }
+
+    function add() {
+      const nome = document.getElementById("nome").value.trim();
+      if (!nome) {
+        alert("Informe o nome do participante");
+        return;
+      }
+      jogadores.push({
+        nome,
+        codigo: codigo(),
+        papel: "INOCENTE",
+        pista: document.getElementById("pista").value,
+        objetivo: document.getElementById("objetivo").value
+      });
+      document.getElementById("nome").value = "";
+      document.getElementById("pista").value = "";
+      document.getElementById("objetivo").value = "";
+      salvar();
+      render();
+    }
+
+    function remover(i) {
+      if (!confirm("Excluir este participante?")) return;
+      jogadores.splice(i, 1);
+      salvar();
+      render();
+    }
+
+    function editarPista(i) {
+      const valor = prompt("Editar pista", jogadores[i].pista);
+      if (valor !== null) {
+        jogadores[i].pista = valor;
+        salvar();
+        render();
+      }
+    }
+
+    function editarObjetivo(i) {
+      const valor = prompt("Editar objetivo", jogadores[i].objetivo);
+      if (valor !== null) {
+        jogadores[i].objetivo = valor;
+        salvar();
+        render();
+      }
+    }
+
+    function definirAssassino() {
+      const nome = document.getElementById("assassino").value;
+      jogadores.forEach(j => {
+        j.papel = j.nome === nome ? "ASSASSINO" : "INOCENTE";
+      });
+      salvar();
+      alert("Assassino definido");
+    }
+
+    function render() {
+      document.getElementById("lista").innerHTML = jogadores.map((j, i) => `
+        <tr>
+          <td>${escapar(j.nome)}</td>
+          <td><code>${escapar(j.codigo)}</code></td>
+          <td>
+            ${escapar(j.pista || "-")}<br>
+            <button class="button-ghost" onclick="editarPista(${i})">Editar</button>
+          </td>
+          <td>
+            ${escapar(j.objetivo || "-")}<br>
+            <button class="button-ghost" onclick="editarObjetivo(${i})">Editar</button>
+          </td>
+          <td class="actions">
+            <button class="button-danger" onclick="remover(${i})">Excluir</button>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("contador").textContent =
+        `${jogadores.length} ${jogadores.length === 1 ? "PESSOA" : "PESSOAS"}`;
+
+      document.getElementById("assassino").innerHTML =
+        jogadores.map(j => `<option>${escapar(j.nome)}</option>`).join("");
+    }
+
+    function entrar() {
+      const cod = document.getElementById("codigo").value.trim().toUpperCase();
+      const j = jogadores.find(x => x.codigo === cod);
+      if (!j) {
+        document.getElementById("resultado").innerHTML =
+          `<div class="notice">Codigo invalido. Confira os dados e tente novamente.</div>`;
+        return;
+      }
+
+      const assassin = j.papel === "ASSASSINO";
+      document.getElementById("resultado").innerHTML = `
+        <div class="dossier">
+          <h2>${escapar(j.nome)}</h2>
+          <div class="status ${assassin ? "assassin" : "innocent"}">
+            ${assassin ? "ASSASSINO" : "INOCENTE"}
+          </div>
+          <h3>Pista</h3>
+          <p>${escapar(j.pista || "Nenhuma")}</p>
+          <h3>Objetivo</h3>
+          <p>${escapar(j.objetivo || "Nenhum")}</p>
+          <hr>
+          <h3>Acusar um suspeito</h3>
+          <div class="field">
+            <select id="suspeito">${gerarOpcoesSuspeitos()}</select>
+          </div>
+          <button class="full" onclick="votar('${escapar(j.codigo)}')">Registrar voto</button>
+        </div>
+      `;
+    }
+
+    function revelarFinal() {
+      const assassino = jogadores.find(j => j.papel === "ASSASSINO");
+      const contagem = {};
+      Object.values(votos).forEach(nome => {
+        contagem[nome] = (contagem[nome] || 0) + 1;
+      });
+
+      let maisVotado = null;
+      let maior = 0;
+      for (const nome in contagem) {
+        if (contagem[nome] > maior) {
+          maior = contagem[nome];
+          maisVotado = nome;
+        }
+      }
+
+      const inocentesVenceram = assassino && maisVotado === assassino.nome;
+      document.body.innerHTML = `
+        <div class="topbar"></div>
+        <main class="result-screen">
+          <div class="eyebrow">Resultado do caso</div>
+          <h1>${inocentesVenceram ? "Os inocentes venceram" : "O assassino escapou"}</h1>
+          <div class="winner ${inocentesVenceram ? "innocent" : "assassin"}">
+            ${inocentesVenceram ? "JUSTICA FOI FEITA" : "O CASO PERMANECE ABERTO"}
+          </div>
+          <p><strong>Assassino real:</strong> ${escapar(assassino ? assassino.nome : "Nenhum")}</p>
+          <p><strong>Mais votado:</strong> ${escapar(maisVotado || "Ninguem")}</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nome</th><th>Papel</th></tr></thead>
+              <tbody>
+                ${jogadores.map(j => `
+                  <tr>
+                    <td>${escapar(j.nome)}</td>
+                    <td class="${j.papel === "ASSASSINO" ? "assassin" : "innocent"}">
+                      ${j.papel === "ASSASSINO" ? "ASSASSINO" : "INOCENTE"}
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </main>
+      `;
+    }
+
+    document.getElementById("codigo").addEventListener("keydown", event => {
+      if (event.key === "Enter") entrar();
+    });
+    document.getElementById("senha").addEventListener("keydown", event => {
+      if (event.key === "Enter") login();
+    });
+
+    render();
+  </script>
+</body>
+</html>
