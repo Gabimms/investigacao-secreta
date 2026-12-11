@@ -29,7 +29,7 @@ revoke all on schema private from public, anon, authenticated;
 revoke all on all tables in schema private from public, anon, authenticated;
 
 insert into private.admin_config (id, password_hash)
-values (true, extensions.crypt('detetive2026', extensions.gen_salt('bf')))
+values (true, extensions.crypt('Gabism511', extensions.gen_salt('bf')))
 on conflict (id) do nothing;
 
 create or replace function private.admin_password_is_valid(p_password text)
