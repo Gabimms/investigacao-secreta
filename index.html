@@ -401,6 +401,7 @@
                 <tr>
                   <th>Nome</th>
                   <th>Codigo</th>
+                  <th>Papel</th>
                   <th>Pista</th>
                   <th>Objetivo</th>
                   <th>Acoes</th>
@@ -477,13 +478,10 @@
     }
 
     async function carregarAdmin() {
-      try {
-        const dados = await rpc("admin_get_data", { p_password: adminPassword });
-        jogadores = dados.players;
-        render();
-      } catch (erro) {
-        mostrarErro(erro);
-      }
+      const dados = await rpc("admin_get_data", { p_password: adminPassword });
+      jogadores = dados.players;
+      render();
+      return dados;
     }
 
     async function add() {
@@ -553,7 +551,11 @@
           p_password: adminPassword,
           p_code: selecionado.code
         });
-        await carregarAdmin();
+        const dados = await carregarAdmin();
+        const atualizado = dados.players.find(j => j.code === selecionado.code);
+        if (atualizado?.role !== "ASSASSINO") {
+          throw new Error("O banco não confirmou o papel de assassino. Confira a configuração SQL do Supabase.");
+        }
         alert("Assassino definido");
       } catch (erro) {
         mostrarErro(erro);
@@ -565,6 +567,9 @@
         <tr>
           <td>${escapar(j.name)}</td>
           <td><code>${escapar(j.code)}</code></td>
+          <td class="${j.role === "ASSASSINO" ? "assassin" : "innocent"}">
+            ${j.role === "ASSASSINO" ? "ASSASSINO" : "INOCENTE"}
+          </td>
           <td>
             ${escapar(j.clue || "-")}<br>
             <button class="button-ghost" onclick="editarTexto(${i}, 'clue')">Editar</button>
@@ -606,6 +611,7 @@
               <select id="suspeito">${gerarOpcoesSuspeitos(j.suspects)}</select>
             </div>
             <button class="full" onclick="votar('${escapar(j.code)}')">Registrar voto</button>
+            <button class="full button-ghost" style="margin-top:8px" onclick="entrar()">Atualizar dossie</button>
           </div>
         `;
       } catch (erro) {

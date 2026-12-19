@@ -29,7 +29,7 @@ revoke all on schema private from public, anon, authenticated;
 revoke all on all tables in schema private from public, anon, authenticated;
 
 insert into private.admin_config (id, password_hash)
-values (true, extensions.crypt('Gabism511', extensions.gen_salt('bf')))
+values (true, extensions.crypt('TROQUE-ESTA-SENHA', extensions.gen_salt('bf')))
 on conflict (id) do nothing;
 
 create or replace function private.admin_password_is_valid(p_password text)
@@ -166,7 +166,15 @@ begin
     raise exception 'Participante não encontrado';
   end if;
   update private.players
-  set role = case when code = p_code then 'ASSASSINO' else 'INOCENTE' end;
+  set role = 'INOCENTE'
+  where role = 'ASSASSINO' and code <> p_code;
+
+  update private.players
+  set role = 'ASSASSINO'
+  where code = p_code;
+  if not found then
+    raise exception 'Não foi possível designar o assassino';
+  end if;
 end;
 $$;
 
